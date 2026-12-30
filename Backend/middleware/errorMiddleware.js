@@ -1,7 +1,8 @@
 
 const errorMiddleware = (err, req, res, next) => {
-    console.error(err);
+    console.error("Error:", err.message);
 
+    // Mongoose validation errors
     if (err.name === "ValidationError") {
         return res.status(400).json({
             success: false,
@@ -11,12 +12,24 @@ const errorMiddleware = (err, req, res, next) => {
             )
         });
     }
+
+    // Invalid MongoDB ID
     if (err.name === "CastError") {
         return res.status(400).json({
             success: false,
             message: "Invalid data format."
         });
     }
+
+    // Duplicate database value
+    if (err.code === 11000) {
+        return res.status(409).json({
+            success: false,
+            message: "Duplicate value already exists."
+        });
+    }
+
+    // Invalid JSON request
     if (
         err instanceof SyntaxError &&
         err.status === 400 &&
@@ -28,7 +41,8 @@ const errorMiddleware = (err, req, res, next) => {
         });
     }
 
-    res.status(500).json({
+    // General server error
+    return res.status(500).json({
         success: false,
         message: "Internal server error."
     });
