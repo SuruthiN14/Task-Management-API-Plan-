@@ -1,170 +1,195 @@
-
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X, ClipboardList } from "lucide-react";
 
-const initialForm = {
+const emptyForm = {
   title: "",
   description: "",
-  status: "Pending",
-  priority: "Medium",
-  dueDate: "",
   category: "Other",
+  priority: "Medium",
+  status: "Pending",
+  dueDate: "",
 };
 
-function TaskForm({ isOpen, onClose, onSave, task }) {
-  const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState("");
+function TaskForm({
+  task,
+  isOpen,
+  loading,
+  onClose,
+  onSubmit,
+}) {
+  const [formData, setFormData] = useState(emptyForm);
 
   useEffect(() => {
-    if (isOpen) {
-      setForm(
-        task
-          ? {
-              title: task.title || "",
-              description: task.description || "",
-              status: task.status || "Pending",
-              priority: task.priority || "Medium",
-              dueDate: task.dueDate
-                ? task.dueDate.slice(0, 10)
-                : "",
-              category: task.category || "Other",
-            }
-          : { ...initialForm }
-      );
-      setError("");
+    if (task) {
+      setFormData({
+        title: task.title || "",
+        description: task.description || "",
+        category: task.category || "Other",
+        priority: task.priority || "Medium",
+        status: task.status || "Pending",
+        dueDate: task.dueDate
+          ? new Date(task.dueDate).toISOString().slice(0, 10)
+          : "",
+      });
+    } else {
+      setFormData(emptyForm);
     }
-  }, [isOpen, task]);
+  }, [task, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setError("");
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-    if (!form.title.trim()) {
-      setError("Please enter a task title.");
-      return;
-    }
+    const payload = {
+      ...formData,
+      dueDate: formData.dueDate || null,
+    };
 
-    try {
-      await onSave({
-        ...form,
-        title: form.title.trim(),
-        dueDate: form.dueDate || undefined,
-      });
-      onClose();
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to save task."
-      );
-    }
+    onSubmit(payload);
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" onMouseDown={onClose}>
       <div
         className="task-modal"
-        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="modal-header">
-          <div>
-            <h2>{task ? "Edit Task" : "Create New Task"}</h2>
-            <p>Enter the details of your task below.</p>
+        <div className="modal-heading">
+          <div className="modal-title-wrap">
+            <div className="modal-icon">
+              <ClipboardList size={22} />
+            </div>
+            <div>
+              <h2>{task ? "Edit Task" : "Create New Task"}</h2>
+              <p>Fill in the details below.</p>
+            </div>
           </div>
+
           <button
-            className="modal-close"
+            className="modal-close-button"
             onClick={onClose}
-            type="button"
+            aria-label="Close form"
           >
             <X size={21} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <label>Task Title *</label>
-          <input
-            name="title"
-            value={form.title}
-            onChange={handleChange}
-            placeholder="Enter task title"
-            maxLength={120}
-            required
-          />
+        <form className="task-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label htmlFor="task-title">Task Title *</label>
+            <input
+              id="task-title"
+              name="title"
+              type="text"
+              placeholder="Enter task title"
+              value={formData.title}
+              onChange={handleChange}
+              required
+              maxLength={120}
+            />
+          </div>
 
-          <label>Description</label>
-          <textarea
-            name="description"
-            value={form.description}
-            onChange={handleChange}
-            placeholder="Describe your task..."
-            rows="4"
-          />
+          <div className="form-field">
+            <label htmlFor="task-description">Description</label>
+            <textarea
+              id="task-description"
+              name="description"
+              placeholder="Describe your task..."
+              rows={4}
+              value={formData.description}
+              onChange={handleChange}
+            />
+          </div>
 
-          <div className="form-row">
-            <div>
-              <label>Status</label>
+          <div className="form-two-columns">
+            <div className="form-field">
+              <label htmlFor="task-category">Category</label>
               <select
-                name="status"
-                value={form.status}
+                id="task-category"
+                name="category"
+                value={formData.category}
                 onChange={handleChange}
               >
-                <option>Pending</option>
-                <option>In Progress</option>
-                <option>Completed</option>
+                <option value="Study">Study</option>
+                <option value="Personal">Personal</option>
+                <option value="Work">Work</option>
+                <option value="Project">Project</option>
+                <option value="Other">Other</option>
               </select>
             </div>
 
-            <div>
-              <label>Priority</label>
+            <div className="form-field">
+              <label htmlFor="task-priority">Priority</label>
               <select
+                id="task-priority"
                 name="priority"
-                value={form.priority}
+                value={formData.priority}
                 onChange={handleChange}
               >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
               </select>
             </div>
           </div>
 
-          <label>Category</label>
-          <select
-            name="category"
-            value={form.category}
-            onChange={handleChange}
-          >
-            <option value="Study">Study</option>
-            <option value="Personal">Personal</option>
-            <option value="Work">Work</option>
-            <option value="Project">Project</option>
-            <option value="Other">Other</option>
-          </select>
+          <div className="form-two-columns">
+            <div className="form-field">
+              <label htmlFor="task-status">Status</label>
+              <select
+                id="task-status"
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+              >
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
 
-          <label>Due Date</label>
-          <input
-            type="date"
-            name="dueDate"
-            value={form.dueDate}
-            onChange={handleChange}
-          />
+            <div className="form-field">
+              <label htmlFor="task-due-date">Due Date</label>
+              <input
+                id="task-due-date"
+                name="dueDate"
+                type="date"
+                value={formData.dueDate}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
 
-          {error && <p className="form-error">{error}</p>}
-
-          <div className="modal-actions">
+          <div className="modal-footer">
             <button
               type="button"
-              className="cancel-btn"
+              className="secondary-button"
               onClick={onClose}
+              disabled={loading}
             >
               Cancel
             </button>
-            <button type="submit" className="save-btn">
-              {task ? "Update Task" : "Create Task"}
+
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={loading}
+            >
+              {loading
+                ? "Saving..."
+                : task
+                ? "Update Task"
+                : "Create Task"}
             </button>
           </div>
         </form>

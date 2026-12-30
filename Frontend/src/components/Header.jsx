@@ -1,35 +1,62 @@
+import { Bell, Menu, Search, UserRound } from "lucide-react";
 
-import { Search, Bell, Menu } from "lucide-react";
+function Header({
+  title,
+  search,
+  setSearch,
+  onNavigate,
+  onMenuClick,
+  profileName,
+}) {
+  const initial = profileName?.trim()
+    ? profileName.trim().charAt(0).toUpperCase()
+    : "S";
 
-function Header({ search, setSearch, onMenuClick }) {
   return (
     <header className="top-header">
       <div className="header-left">
-        <button className="mobile-menu" onClick={onMenuClick}>
-          <Menu size={22} />
+        <button
+          className="mobile-menu-button"
+          onClick={onMenuClick}
+          aria-label="Open navigation"
+        >
+          <Menu size={23} />
         </button>
-        <div>
-          <h1>Task Management</h1>
-          <p>Organize your work and stay productive.</p>
+
+        <div className="header-title">
+          <span>Workspace</span>
+          <h2>{title}</h2>
         </div>
       </div>
 
       <div className="header-actions">
-        <div className="search-box">
+        <div className="header-search">
           <Search size={18} />
           <input
-            type="text"
+            type="search"
             placeholder="Search tasks..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </div>
 
-        <button className="notification-btn" aria-label="Notifications">
+        <button
+          className="header-icon-button"
+          onClick={() => onNavigate("Notifications")}
+          aria-label="Open notifications"
+          title="Notifications"
+        >
           <Bell size={20} />
         </button>
 
-        <div className="header-avatar">S</div>
+        <button
+          className="header-avatar"
+          onClick={() => onNavigate("My Profile")}
+          aria-label="Open my profile"
+          title="My Profile"
+        >
+          {initial}
+        </button>
       </div>
     </header>
   );
